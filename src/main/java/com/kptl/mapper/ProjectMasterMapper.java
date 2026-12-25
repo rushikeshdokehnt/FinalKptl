@@ -11,6 +11,5 @@ public interface ProjectMasterMapper {
 	
 	@Mapping(target = "projectId", ignore = true)
     @Mapping(target = "projectStatus", constant = "PENDING")
-    @Mapping(target = "actualCompletionDate", ignore = true)
 	ProjectMaster toProjectMaster(CreateProjectRequestDto createProjectRequestDto);
 }

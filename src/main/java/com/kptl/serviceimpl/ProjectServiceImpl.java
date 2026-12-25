@@ -1,8 +1,11 @@
 package com.kptl.serviceimpl;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,20 +16,33 @@ import com.kptl.entity.ProjectState;
 import com.kptl.entity.ProjectUser;
 import com.kptl.entity.StateMaster;
 import com.kptl.entity.UserMaster;
+import com.kptl.enums.BlockageStatus;
+import com.kptl.enums.WorkStatus;
 import com.kptl.mapper.ProjectMasterMapper;
 import com.kptl.repository.ProjectMasterRepository;
 import com.kptl.repository.ProjectStateRepository;
 import com.kptl.repository.ProjectUserRepository;
 import com.kptl.repository.StateMasterRepository;
+import com.kptl.repository.TowerBlockageRepository;
+import com.kptl.repository.TowerMasterRepository;
 import com.kptl.repository.UserMasterRepository;
 import com.kptl.request.dto.CreateProjectRequestDto;
 import com.kptl.response.dto.ApiResponseDto;
+import com.kptl.response.dto.ProjectHealthResponseDto;
+import com.kptl.response.dto.ProjectSummaryResponseDto;
 import com.kptl.service.ProjectService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import java.util.Map;
+import java.util.LinkedHashMap;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 @Service
 @RequiredArgsConstructor
@@ -39,6 +55,8 @@ public class ProjectServiceImpl implements ProjectService {
     private final UserMasterRepository userMasterRepository;
     private final ProjectStateRepository projectStateRepository;
     private final ProjectUserRepository projectUserMappingRepository;
+    private final TowerMasterRepository towerMasterRepository;
+    private final TowerBlockageRepository towerBlockageRepository;
 
     @Override
     @Transactional
@@ -131,9 +149,152 @@ public class ProjectServiceImpl implements ProjectService {
                         .build());
     }
 
+    @Override
+    public ResponseEntity<ApiResponseDto> getProjects(
+            HttpServletRequest request,
+            Long projectId,
+            int page,
+            int size) {
+
+        if (projectId != null) {
+
+            ProjectMaster project = projectMasterRepository.findById(projectId)
+                    .filter(p -> p.getDeletedDate() == null)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Project not found with id: " + projectId));
+
+            return ResponseEntity.ok(ApiResponseDto.builder()
+                    .success(true)
+                    .message("Project fetched successfully")
+                    .data(buildProjectSummary(project))
+                    .build());
+        }
+
+        if (page < 0 || size <= 0 || size > 100) {
+            throw new IllegalArgumentException(
+                    "Page must be >= 0 and size must be between 1 and 100");
+        }
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "projectId")
+        );
+
+        Page<ProjectSummaryResponseDto> projects = projectMasterRepository
+                .findByDeletedDateIsNull(pageable)
+                .map(this::buildProjectSummary);
+
+        Map<String, Object> response = new LinkedHashMap<>();
+
+        response.put("content", projects.getContent());
+        response.put("currentPage", projects.getNumber());
+        response.put("pageSize", projects.getSize());
+        response.put("totalElements", projects.getTotalElements());
+        response.put("totalPages", projects.getTotalPages());
+        response.put("first", projects.isFirst());
+        response.put("last", projects.isLast());
+        response.put("hasNext", projects.hasNext());
+        response.put("hasPrevious", projects.hasPrevious());
+
+        return ResponseEntity.ok(ApiResponseDto.builder()
+                .success(true)
+                .message("Projects fetched successfully")
+                .data(response)
+                .build());
+    }
+
+	private ProjectSummaryResponseDto buildProjectSummary(ProjectMaster project) {
+		Long projectId = project.getProjectId();
+
+		String stateNames = projectStateRepository.findAll().stream()
+				.filter(ps -> ps.getDeletedDate() == null
+						&& ps.getProjectMaster() != null
+						&& projectId.equals(ps.getProjectMaster().getProjectId())
+						&& ps.getStateMaster() != null)
+				.map(ps -> ps.getStateMaster().getStateName())
+				.distinct()
+				.collect(Collectors.joining(", "));
+
+		long totalTowers = towerMasterRepository.countBySectionMaster_ProjectMaster_ProjectIdAndDeletedDateIsNull(projectId);
+		long completedTowers = towerMasterRepository.countBySectionMaster_ProjectMaster_ProjectIdAndWorkStatusAndDeletedDateIsNull(
+				projectId, WorkStatus.COMPLETED);
+
+		double towerWork = totalTowers > 0
+				? Math.round((completedTowers * 100.0 / totalTowers) * 100.0) / 100.0
+				: 0.0;
+
+		String status = computeProjectStatus(project, towerWork);
+
+		return ProjectSummaryResponseDto.builder()
+				.projectId(projectId)
+				.projectName(project.getProjectName())
+				.projectCode(project.getProjectCode())
+				.state(stateNames)
+				.totalTowers(totalTowers)
+				.completedTowers(completedTowers)
+				.lengthInKm(project.getLengthInKm())
+				.towerWork(towerWork)
+				.targetCompletionDate(project.getPlannedEndDate())
+				.status(status)
+				.build();
+	}
+
+	private String computeProjectStatus(ProjectMaster project, double towerWork) {
+		if (towerWork >= 100.0) {
+			return "On track";
+		}
+		Instant target = project.getPlannedEndDate();
+		if (target != null && Instant.now().isAfter(target)) {
+			return "Delayed";
+		}
+		boolean hasActiveBlockage = towerBlockageRepository
+				.existsByTowerActivity_TowerMaster_SectionMaster_ProjectMaster_ProjectIdAndDeletedDateIsNullAndBlockageStatusNot(
+						project.getProjectId(), BlockageStatus.RESOLVED);
+		if (hasActiveBlockage) {
+			return "At risk";
+		}
+		return "On track";
+	}
+
 	@Override
-	public ResponseEntity<ApiResponseDto> getProjects(HttpServletRequest request, Long projectId) {
-		// TODO Auto-generated method stub
-		return null;
+	public ResponseEntity<ApiResponseDto> getProjectHealth(HttpServletRequest request) {
+		List<ProjectMaster> projects = projectMasterRepository.findAll().stream()
+				.filter(p -> p.getDeletedDate() == null)
+				.toList();
+
+		long onTrack = 0;
+		long atRisk = 0;
+		long delayed = 0;
+
+		for (ProjectMaster project : projects) {
+			Long projectId = project.getProjectId();
+			long totalTowers = towerMasterRepository.countBySectionMaster_ProjectMaster_ProjectIdAndDeletedDateIsNull(projectId);
+			long completedTowers = towerMasterRepository.countBySectionMaster_ProjectMaster_ProjectIdAndWorkStatusAndDeletedDateIsNull(
+					projectId, WorkStatus.COMPLETED);
+			double towerWork = totalTowers > 0
+					? Math.round((completedTowers * 100.0 / totalTowers) * 100.0) / 100.0
+					: 0.0;
+
+			String status = computeProjectStatus(project, towerWork);
+			switch (status) {
+				case "Delayed" -> delayed++;
+				case "At risk" -> atRisk++;
+				default -> onTrack++;
+			}
+		}
+
+		ProjectHealthResponseDto health = ProjectHealthResponseDto.builder()
+				.totalProjects(projects.size())
+				.onTrack(onTrack)
+				.atRisk(atRisk)
+				.delayed(delayed)
+				.build();
+
+		return ResponseEntity.ok(ApiResponseDto.builder()
+				.success(true)
+				.message("Project health fetched successfully")
+				.data(health)
+				.build());
 	}
 }

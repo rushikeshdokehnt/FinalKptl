@@ -3,6 +3,8 @@ package com.kptl.entity;
 
 import java.math.BigDecimal;
 
+import com.kptl.enums.WorkStatus;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -57,4 +59,8 @@ public class TowerMaster extends Auditable {
 
     @Column(nullable = false)
     private Boolean isEndAp = false;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private WorkStatus workStatus = WorkStatus.PENDING;
 }

@@ -35,11 +35,16 @@ public class ProjectMaster extends Auditable {
     @Column(precision = 10, scale = 3)
     private BigDecimal lengthInKm;
 
-    private Instant startDate;
-
-    private Instant targetCompletionDate;
     
-    private Instant actualCompletionDate;
+    
+
+    private Instant plannedStartDate;
+
+    private Instant plannedEndDate;
+
+    private Instant actualStartDate;
+
+    private Instant actualEndDate;
 
     private String projectStatus;
 }

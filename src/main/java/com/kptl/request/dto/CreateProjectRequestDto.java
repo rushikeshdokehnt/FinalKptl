@@ -36,13 +36,15 @@ public class CreateProjectRequestDto {
             message = "Project length must have maximum 7 integer and 3 decimal digits")
     private BigDecimal lengthInKm;
 
-    @NotNull(message = "Start date is required")
-    private Instant startDate;
+    @NotNull(message = "Planned start date is required")
+    private Instant plannedStartDate;
 
-    @NotNull(message = "Target completion date is required")
-    private Instant targetCompletionDate;
+    @NotNull(message = "Planned end date is required")
+    private Instant plannedEndDate;
 
-    private Instant actualCompletionDate;
+    private Instant actualStartDate;
+
+    private Instant actualEndDate;
 
     private String projectStatus = "PENDING";
 
@@ -60,23 +62,23 @@ public class CreateProjectRequestDto {
             @Positive(message = "Invalid user ID")
             Long> userIds;
 
-    @AssertTrue(message = "Target completion date must be on or after start date")
-    public boolean isTargetCompletionDateValid() {
+    @AssertTrue(message = "Planned end date must be on or after planned start date")
+    public boolean isPlannedEndDateValid() {
 
-        if (startDate == null || targetCompletionDate == null) {
+        if (plannedStartDate == null || plannedEndDate == null) {
             return true;
         }
 
-        return !targetCompletionDate.isBefore(startDate);
+        return !plannedEndDate.isBefore(plannedStartDate);
     }
 
-    @AssertTrue(message = "Actual completion date must be on or after start date")
-    public boolean isActualCompletionDateValid() {
+    @AssertTrue(message = "Actual end date must be on or after actual start date")
+    public boolean isActualEndDateValid() {
 
-        if (startDate == null || actualCompletionDate == null) {
+        if (actualStartDate == null || actualEndDate == null) {
             return true;
         }
 
-        return !actualCompletionDate.isBefore(startDate);
+        return !actualEndDate.isBefore(actualStartDate);
     }
 }

@@ -38,9 +38,22 @@ public class ProjectController {
 	}
 	
 	@GetMapping
-	public ResponseEntity<ApiResponseDto> getProjects(HttpServletRequest request,@RequestParam(required = false) Long projectId){
-		log.info("ProjectController: getProjects api called "+projectId);
-		return projectService.getProjects(request,projectId);
+	public ResponseEntity<ApiResponseDto> getProjects(
+	        HttpServletRequest request,
+	        @RequestParam(required = false) Long projectId,
+	        @RequestParam(defaultValue = "0") int page,
+	        @RequestParam(defaultValue = "10") int size) {
+
+	    log.info("ProjectController: getProjects called, projectId: {}, page: {}, size: {}",
+	            projectId, page, size);
+
+	    return projectService.getProjects(request, projectId, page, size);
+	}
+
+	@GetMapping("/health")
+	public ResponseEntity<ApiResponseDto> getProjectHealth(HttpServletRequest request){
+		log.info("ProjectController: getProjectHealth api called");
+		return projectService.getProjectHealth(request);
 	}
 	
 }

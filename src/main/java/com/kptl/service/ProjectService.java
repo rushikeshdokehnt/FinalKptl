@@ -12,6 +12,8 @@ public interface ProjectService {
 	ResponseEntity<ApiResponseDto> createProject(HttpServletRequest request,
 			CreateProjectRequestDto createProjectRequestDto);
 
-	ResponseEntity<ApiResponseDto> getProjects(HttpServletRequest request, Long projectId);
+	ResponseEntity<ApiResponseDto> getProjects(HttpServletRequest request, Long projectId,int page,int size);
+
+	ResponseEntity<ApiResponseDto> getProjectHealth(HttpServletRequest request);
 
 }
