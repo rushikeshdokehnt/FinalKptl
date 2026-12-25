@@ -1,0 +1,15 @@
+package com.kptl.enums;
+
+public enum BlockageType {
+	
+	ROW_ISSUE,
+    LAND_ISSUE,
+    MATERIAL_SHORTAGE,
+    MANPOWER_SHORTAGE,
+    DRAWING_PENDING,
+    ACCESS_ROAD_ISSUE,
+    FOREST_CLEARANCE,
+    EQUIPMENT_SHORTAGE,
+    WEATHER_CONDITION,
+    OTHER
+}
