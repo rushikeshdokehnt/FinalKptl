@@ -1,5 +1,6 @@
 package com.kptl.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -32,4 +33,6 @@ public interface TowerActivityRepository extends JpaRepository<TowerActivity, Lo
 
     Optional<TowerActivity> findTopByTowerMaster_TowerIdAndDeletedDateIsNullOrderByUpdatedDateDescTowerActivityIdDesc(
             Long towerId);
+
+    List<TowerActivity> findByTowerMaster_TowerIdAndDeletedDateIsNull(Long towerId);
 }

@@ -18,4 +18,11 @@ public interface TowerMasterRepository extends JpaRepository<TowerMaster, Long> 
     long countBySectionMaster_SectionIdAndDeletedDateIsNull(Long sectionId);
 
     List<TowerMaster> findBySectionMaster_SectionIdAndDeletedDateIsNullOrderByTowerSequenceAsc(Long sectionId);
+
+    List<TowerMaster> findBySectionMaster_ProjectMaster_ProjectIdAndDeletedDateIsNullOrderBySectionMaster_SectionIdAscTowerSequenceAsc(Long projectId);
+
+    List<TowerMaster> findBySectionMaster_ProjectMaster_ProjectIdAndSectionMaster_SectionIdAndDeletedDateIsNullOrderByTowerSequenceAsc(
+            Long projectId, Long sectionId);
+
+    List<TowerMaster> findByDeletedDateIsNullOrderBySectionMaster_ProjectMaster_ProjectIdAscSectionMaster_SectionIdAscTowerSequenceAsc();
 }

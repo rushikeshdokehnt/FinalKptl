@@ -35,6 +35,7 @@ import com.kptl.repository.UserMasterRepository;
 import com.kptl.request.dto.CreateProjectRequestDto;
 import com.kptl.response.dto.ApiResponseDto;
 import com.kptl.response.dto.OverviewCardsDto;
+import com.kptl.response.dto.PagedResponseDto;
 import com.kptl.response.dto.ProjectHealthResponseDto;
 import com.kptl.response.dto.ProjectOverviewResponseDto;
 import com.kptl.response.dto.ProjectSummaryResponseDto;
@@ -370,14 +371,6 @@ public class ProjectServiceImpl implements ProjectService {
 		ProjectOverviewResponseDto response = ProjectOverviewResponseDto.builder()
 				.overviewCards(overviewCards)
 				.sectionWiseExecution(sectionWiseExecution)
-				.currentPage(sectionPage.getNumber())
-				.pageSize(sectionPage.getSize())
-				.totalElements(sectionPage.getTotalElements())
-				.totalPages(sectionPage.getTotalPages())
-				.first(sectionPage.isFirst())
-				.last(sectionPage.isLast())
-				.hasNext(sectionPage.hasNext())
-				.hasPrevious(sectionPage.hasPrevious())
 				.build();
 
 		log.info("ProjectServiceImpl: overview fetched for projectId={}, page={}/{}, totalSections={}, totalTowers={}",
@@ -386,7 +379,7 @@ public class ProjectServiceImpl implements ProjectService {
 		return ResponseEntity.ok(ApiResponseDto.builder()
 				.success(true)
 				.message("Project overview fetched successfully")
-				.data(response)
+				.data(PagedResponseDto.of(response, sectionPage))
 				.build());
 	}
 }

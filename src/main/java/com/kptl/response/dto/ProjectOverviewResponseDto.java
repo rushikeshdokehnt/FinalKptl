@@ -17,12 +17,4 @@ public class ProjectOverviewResponseDto {
 
     private OverviewCardsDto overviewCards;
     private List<SectionWiseExecutionDto> sectionWiseExecution;
-    private int currentPage;
-    private int pageSize;
-    private long totalElements;
-    private int totalPages;
-    private boolean first;
-    private boolean last;
-    private boolean hasNext;
-    private boolean hasPrevious;
 }

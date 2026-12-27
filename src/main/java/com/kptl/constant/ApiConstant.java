@@ -40,6 +40,8 @@ public class ApiConstant {
 	//Usecase APi
 	public static final String USECASE = BASE + "/usecase";
 	
+	public static final String MAP = BASE + "/map";
+	
 	//Rbac 
 	public static final String RBAC = BASE + "/rbac";
 	public static final String ADD_ROLE_USECASES ="/add-role-usecase";
