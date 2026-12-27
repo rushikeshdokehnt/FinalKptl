@@ -2,6 +2,8 @@ package com.kptl.repository;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -25,4 +27,10 @@ public interface TowerMasterRepository extends JpaRepository<TowerMaster, Long> 
             Long projectId, Long sectionId);
 
     List<TowerMaster> findByDeletedDateIsNullOrderBySectionMaster_ProjectMaster_ProjectIdAscSectionMaster_SectionIdAscTowerSequenceAsc();
+
+    Page<TowerMaster> findBySectionMaster_SectionIdAndDeletedDateIsNull(Long sectionId, Pageable pageable);
+
+    Page<TowerMaster> findBySectionMaster_ProjectMaster_ProjectIdAndDeletedDateIsNull(Long projectId, Pageable pageable);
+
+    Page<TowerMaster> findByDeletedDateIsNull(Pageable pageable);
 }

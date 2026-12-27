@@ -40,7 +40,11 @@ public class ApiConstant {
 	//Usecase APi
 	public static final String USECASE = BASE + "/usecase";
 	
+	//Map
 	public static final String MAP = BASE + "/map";
+	
+	//Dependacy
+	public static final String DEPENDANCY = BASE + "/dependancy";
 	
 	//Rbac 
 	public static final String RBAC = BASE + "/rbac";

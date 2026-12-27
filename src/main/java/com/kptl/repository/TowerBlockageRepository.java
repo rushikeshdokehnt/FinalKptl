@@ -1,5 +1,6 @@
 package com.kptl.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -29,6 +30,10 @@ public interface TowerBlockageRepository extends JpaRepository<TowerBlockage, Lo
             @Param("resolvedStatus") BlockageStatus resolvedStatus);
 
     Optional<TowerBlockage> findFirstByTowerActivity_TowerMaster_TowerIdAndDeletedDateIsNullAndBlockageStatusNotOrderByBlockageStartDateDesc(
+            Long towerId,
+            BlockageStatus resolvedStatus);
+
+    List<TowerBlockage> findByTowerActivity_TowerMaster_TowerIdAndDeletedDateIsNullAndBlockageStatusNot(
             Long towerId,
             BlockageStatus resolvedStatus);
 }
