@@ -33,6 +33,10 @@ public class ApiConstant {
 	public static final String VENDORS_GANGS = BASE + "/vendors-gangs";
 	public static final String MASTER = BASE + "/master";
 	
+	//Section
+	public static final String SECTION = BASE + "/section";
+	public static final String VIEW =  "/view";
+	
 	//Usecase APi
 	public static final String USECASE = BASE + "/usecase";
 	

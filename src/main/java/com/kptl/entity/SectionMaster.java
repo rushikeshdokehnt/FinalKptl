@@ -44,6 +44,10 @@ public class SectionMaster extends Auditable {
     @Column(nullable = false, length = 30)
     private WorkStatus workStatus = WorkStatus.PENDING;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private WorkStatus stringingStatus = WorkStatus.PENDING;
+
     private Instant startDate;
 
     private Instant endDate;

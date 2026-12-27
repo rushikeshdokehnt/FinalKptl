@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -14,22 +16,29 @@ import org.springframework.stereotype.Service;
 import com.kptl.entity.ProjectMaster;
 import com.kptl.entity.ProjectState;
 import com.kptl.entity.ProjectUser;
+import com.kptl.entity.SectionMaster;
 import com.kptl.entity.StateMaster;
 import com.kptl.entity.UserMaster;
 import com.kptl.enums.BlockageStatus;
+import com.kptl.enums.TowerActivityStatus;
 import com.kptl.enums.WorkStatus;
 import com.kptl.mapper.ProjectMasterMapper;
 import com.kptl.repository.ProjectMasterRepository;
 import com.kptl.repository.ProjectStateRepository;
 import com.kptl.repository.ProjectUserRepository;
+import com.kptl.repository.SectionMasterRepository;
 import com.kptl.repository.StateMasterRepository;
+import com.kptl.repository.TowerActivityRepository;
 import com.kptl.repository.TowerBlockageRepository;
 import com.kptl.repository.TowerMasterRepository;
 import com.kptl.repository.UserMasterRepository;
 import com.kptl.request.dto.CreateProjectRequestDto;
 import com.kptl.response.dto.ApiResponseDto;
+import com.kptl.response.dto.OverviewCardsDto;
 import com.kptl.response.dto.ProjectHealthResponseDto;
+import com.kptl.response.dto.ProjectOverviewResponseDto;
 import com.kptl.response.dto.ProjectSummaryResponseDto;
+import com.kptl.response.dto.SectionWiseExecutionDto;
 import com.kptl.service.ProjectService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -57,6 +66,8 @@ public class ProjectServiceImpl implements ProjectService {
     private final ProjectUserRepository projectUserMappingRepository;
     private final TowerMasterRepository towerMasterRepository;
     private final TowerBlockageRepository towerBlockageRepository;
+    private final SectionMasterRepository sectionMasterRepository;
+    private final TowerActivityRepository towerActivityRepository;
 
     @Override
     @Transactional
@@ -295,6 +306,87 @@ public class ProjectServiceImpl implements ProjectService {
 				.success(true)
 				.message("Project health fetched successfully")
 				.data(health)
+				.build());
+	}
+
+	@Override
+	public ResponseEntity<ApiResponseDto> getProjectOverview(HttpServletRequest request, Long projectId, int page, int size) {
+		log.info("ProjectServiceImpl: fetching overview for projectId={}, page={}, size={}", projectId, page, size);
+
+		ProjectMaster project = projectMasterRepository.findById(projectId)
+				.filter(p -> p.getDeletedDate() == null)
+				.orElseThrow(() -> new IllegalArgumentException("Project not found with id: " + projectId));
+
+		long totalTowers = towerMasterRepository.countBySectionMaster_ProjectMaster_ProjectIdAndDeletedDateIsNull(projectId);
+		long totalSections = sectionMasterRepository.countByProjectMaster_ProjectIdAndDeletedDateIsNull(projectId);
+		long completedStringingSections = sectionMasterRepository
+				.countByProjectMaster_ProjectIdAndStringingStatusAndDeletedDateIsNull(projectId, WorkStatus.COMPLETED);
+		double stringingPercentage = totalSections > 0
+				? Math.round((completedStringingSections * 100.0 / totalSections) * 100.0) / 100.0
+				: 0.0;
+
+		OverviewCardsDto overviewCards = OverviewCardsDto.builder()
+				.totalTowers(totalTowers)
+				.totalSections(totalSections)
+				.lengthInKm(project.getLengthInKm())
+				.stringing(stringingPercentage)
+				.build();
+
+		Page<SectionMaster> sectionPage = sectionMasterRepository
+				.findByProjectMaster_ProjectIdAndDeletedDateIsNullOrderBySectionIdAsc(projectId, PageRequest.of(page, size));
+
+		List<SectionWiseExecutionDto> sectionWiseExecution = sectionPage.getContent().stream()
+				.map(section -> {
+					Long sectionId = section.getSectionId();
+					String range = section.getFromAp() + "-" + section.getToAp();
+					long sectionTowers = towerMasterRepository.countBySectionMaster_SectionIdAndDeletedDateIsNull(sectionId);
+
+					long surveyCount = towerActivityRepository.countCompletedBySectionAndActivityKeyword(
+							sectionId, TowerActivityStatus.COMPLETED, "survey");
+					long rowClearanceCount = towerActivityRepository.countCompletedBySectionAndActivityKeyword(
+							sectionId, TowerActivityStatus.COMPLETED, "row");
+					long foundationCount = towerActivityRepository.countCompletedBySectionAndActivityKeyword(
+							sectionId, TowerActivityStatus.COMPLETED, "foundation");
+					long erectionCount = towerActivityRepository.countCompletedBySectionAndActivityKeyword(
+							sectionId, TowerActivityStatus.COMPLETED, "erection");
+					long earthingCount = towerActivityRepository.countCompletedBySectionAndActivityKeyword(
+							sectionId, TowerActivityStatus.COMPLETED, "earthing");
+
+					return SectionWiseExecutionDto.builder()
+							.sectionId(sectionId)
+							.sectionName(range)
+							.towerRange(range)
+							.totalTowers(sectionTowers)
+							.surveyCompleteCount(surveyCount)
+							.rowClearanceCount(rowClearanceCount)
+							.foundationCompleteCount(foundationCount)
+							.erectionCompleteCount(erectionCount)
+							.earthingCompleteCount(earthingCount)
+							.stringingStatus(section.getStringingStatus())
+							.build();
+				})
+				.toList();
+
+		ProjectOverviewResponseDto response = ProjectOverviewResponseDto.builder()
+				.overviewCards(overviewCards)
+				.sectionWiseExecution(sectionWiseExecution)
+				.currentPage(sectionPage.getNumber())
+				.pageSize(sectionPage.getSize())
+				.totalElements(sectionPage.getTotalElements())
+				.totalPages(sectionPage.getTotalPages())
+				.first(sectionPage.isFirst())
+				.last(sectionPage.isLast())
+				.hasNext(sectionPage.hasNext())
+				.hasPrevious(sectionPage.hasPrevious())
+				.build();
+
+		log.info("ProjectServiceImpl: overview fetched for projectId={}, page={}/{}, totalSections={}, totalTowers={}",
+				projectId, sectionPage.getNumber(), sectionPage.getTotalPages(), totalSections, totalTowers);
+
+		return ResponseEntity.ok(ApiResponseDto.builder()
+				.success(true)
+				.message("Project overview fetched successfully")
+				.data(response)
 				.build());
 	}
 }

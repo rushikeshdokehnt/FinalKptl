@@ -16,4 +16,6 @@ public interface ProjectService {
 
 	ResponseEntity<ApiResponseDto> getProjectHealth(HttpServletRequest request);
 
+	ResponseEntity<ApiResponseDto> getProjectOverview(HttpServletRequest request, Long projectId, int page, int size);
+
 }

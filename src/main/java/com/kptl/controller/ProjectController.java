@@ -55,5 +55,15 @@ public class ProjectController {
 		log.info("ProjectController: getProjectHealth api called");
 		return projectService.getProjectHealth(request);
 	}
+
+	@GetMapping("/overview")
+	public ResponseEntity<ApiResponseDto> getProjectOverview(
+			HttpServletRequest request,
+			@RequestParam Long projectId,
+			@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "10") int size){
+		log.info("ProjectController: getProjectOverview api called for projectId={}, page={}, size={}", projectId, page, size);
+		return projectService.getProjectOverview(request, projectId, page, size);
+	}
 	
 }

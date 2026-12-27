@@ -14,19 +14,29 @@ import com.kptl.entity.SectionMaster;
 import com.kptl.entity.SoilMaster;
 import com.kptl.entity.StateMaster;
 import com.kptl.entity.TerrainMaster;
+import com.kptl.entity.TowerActivity;
 import com.kptl.entity.TowerDetails;
 import com.kptl.entity.TowerMaster;
+import com.kptl.enums.BlockageStatus;
+import com.kptl.enums.TowerActivityStatus;
 import com.kptl.enums.WorkStatus;
 import com.kptl.repository.ProjectMasterRepository;
 import com.kptl.repository.SectionMasterRepository;
 import com.kptl.repository.SoilMasterRepository;
 import com.kptl.repository.StateMasterRepository;
 import com.kptl.repository.TerrainMasterRepository;
+import com.kptl.repository.TowerActivityRepository;
+import com.kptl.repository.TowerBlockageRepository;
 import com.kptl.repository.TowerDetailsRepository;
 import com.kptl.repository.TowerMasterRepository;
 import com.kptl.request.dto.AddTowersWithSectionsRequestDto;
 import com.kptl.request.dto.AddTowersWithSectionsRequestDto.TowerItemDto;
 import com.kptl.response.dto.ApiResponseDto;
+import com.kptl.response.dto.SectionViewCardsDto;
+import com.kptl.response.dto.SectionViewResponseDto;
+import com.kptl.response.dto.TowerAlignmentDto;
+import com.kptl.response.dto.TowerAlignmentItemDto;
+import com.kptl.response.dto.TowerLastActivityDto;
 import com.kptl.response.dto.TowerSectionResponseDto;
 import com.kptl.response.dto.TowerSectionResponseDto.SectionSummaryDto;
 import com.kptl.service.TowerService;
@@ -47,6 +57,8 @@ public class TowerServiceImpl implements TowerService {
     private final TowerDetailsRepository towerDetailsRepository;
     private final SoilMasterRepository soilMasterRepository;
     private final TerrainMasterRepository terrainMasterRepository;
+    private final TowerActivityRepository towerActivityRepository;
+    private final TowerBlockageRepository towerBlockageRepository;
 
     @Override
     @Transactional
@@ -200,6 +212,85 @@ public class TowerServiceImpl implements TowerService {
                 .success(true)
                 .message("Sections, towers, and tower details created successfully")
                 .data(responseData)
+                .build());
+    }
+
+    @Override
+    public ResponseEntity<ApiResponseDto> getSectionView(HttpServletRequest request, Long sectionId) {
+        log.info("TowerServiceImpl: fetching section view for sectionId={}", sectionId);
+
+        SectionMaster section = sectionMasterRepository.findById(sectionId)
+                .filter(s -> s.getDeletedDate() == null)
+                .orElseThrow(() -> new IllegalArgumentException("Section not found with id: " + sectionId));
+
+        List<TowerMaster> towers = towerMasterRepository
+                .findBySectionMaster_SectionIdAndDeletedDateIsNullOrderByTowerSequenceAsc(sectionId);
+
+        long totalTowers = towers.size();
+        long completedTowers = towers.stream()
+                .filter(t -> t.getWorkStatus() == WorkStatus.COMPLETED)
+                .count();
+
+        SectionViewCardsDto sectionViewCards = SectionViewCardsDto.builder()
+                .totalTowers(totalTowers)
+                .completedTowers(completedTowers)
+                .stringingStatus(section.getStringingStatus())
+                .build();
+
+        long readyCount = towerActivityRepository
+                .countByTowerMaster_SectionMaster_SectionIdAndStatusAndDeletedDateIsNull(
+                        sectionId, TowerActivityStatus.READY);
+
+        long blockedCount = towerBlockageRepository
+                .countBlockedTowersBySectionId(sectionId, BlockageStatus.RESOLVED);
+
+        List<TowerAlignmentItemDto> towerItems = towers.stream()
+                .map(tower -> {
+                    Long towerId = tower.getTowerId();
+                    boolean isAp = Boolean.TRUE.equals(tower.getIsStartAp()) || Boolean.TRUE.equals(tower.getIsEndAp());
+                    boolean isCritical = towerDetailsRepository
+                            .findByTowerMaster_TowerIdAndDeletedDateIsNull(towerId)
+                            .map(details -> Boolean.TRUE.equals(details.getIsCritical()))
+                            .orElse(false);
+
+                    TowerLastActivityDto lastActivity = towerActivityRepository
+                            .findTopByTowerMaster_TowerIdAndDeletedDateIsNullOrderByUpdatedDateDescTowerActivityIdDesc(towerId)
+                            .map(ta -> TowerLastActivityDto.builder()
+                                    .activityName(ta.getActivityMaster() != null ? ta.getActivityMaster().getActivityType() : null)
+                                    .status(ta.getStatus())
+                                    .build())
+                            .orElse(null);
+
+                    return TowerAlignmentItemDto.builder()
+                            .towerId(towerId)
+                            .towerName(tower.getTowerName())
+                            .isAp(isAp)
+                            .isCritical(isCritical)
+                            .activityStatus(lastActivity)
+                            .build();
+                })
+                .toList();
+
+        TowerAlignmentDto towerAlignment = TowerAlignmentDto.builder()
+                .totalTowers(totalTowers)
+                .completedTowers(completedTowers)
+                .ready(readyCount)
+                .blockedCount(blockedCount)
+                .towers(towerItems)
+                .build();
+
+        SectionViewResponseDto response = SectionViewResponseDto.builder()
+                .sectionViewCards(sectionViewCards)
+                .towerAlignment(towerAlignment)
+                .build();
+
+        log.info("TowerServiceImpl: section view fetched for sectionId={}, totalTowers={}, completedTowers={}",
+                sectionId, totalTowers, completedTowers);
+
+        return ResponseEntity.ok(ApiResponseDto.builder()
+                .success(true)
+                .message("Section view fetched successfully")
+                .data(response)
                 .build());
     }
 }

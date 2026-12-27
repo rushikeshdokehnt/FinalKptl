@@ -1,5 +1,7 @@
 package com.kptl.repository;
 
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -12,4 +14,8 @@ public interface TowerMasterRepository extends JpaRepository<TowerMaster, Long> 
     long countBySectionMaster_ProjectMaster_ProjectIdAndDeletedDateIsNull(Long projectId);
 
     long countBySectionMaster_ProjectMaster_ProjectIdAndWorkStatusAndDeletedDateIsNull(Long projectId, WorkStatus workStatus);
+
+    long countBySectionMaster_SectionIdAndDeletedDateIsNull(Long sectionId);
+
+    List<TowerMaster> findBySectionMaster_SectionIdAndDeletedDateIsNullOrderByTowerSequenceAsc(Long sectionId);
 }

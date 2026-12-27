@@ -10,4 +10,6 @@ import jakarta.servlet.http.HttpServletRequest;
 public interface TowerService {
 
     ResponseEntity<ApiResponseDto> addTowersWithSections(HttpServletRequest request, AddTowersWithSectionsRequestDto dto);
+
+    ResponseEntity<ApiResponseDto> getSectionView(HttpServletRequest request, Long sectionId);
 }
