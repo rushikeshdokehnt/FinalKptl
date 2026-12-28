@@ -1,6 +1,7 @@
 package com.kptl.controller;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,6 +28,11 @@ import static com.kptl.constant.ApiConstant.LOGOUT;
 public class AuthController {
 
 	private final AuthService authService;
+	
+	@GetMapping("/test")
+	public String testApp() {
+		return "Working fine";
+	}
 
 	@PostMapping(REGISTER)
 	public ResponseEntity<ApiResponseDto> register(@RequestBody RegisterRequestDto req) {

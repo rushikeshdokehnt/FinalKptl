@@ -18,4 +18,6 @@ public interface ProjectService {
 
 	ResponseEntity<ApiResponseDto> getProjectOverview(HttpServletRequest request, Long projectId, int page, int size);
 
+	ResponseEntity<ApiResponseDto> getProjectDropdown(HttpServletRequest request);
+
 }

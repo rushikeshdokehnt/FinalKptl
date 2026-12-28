@@ -19,9 +19,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import static com.kptl.constant.ApiConstant.ADD_ROLE_USECASES;
 import static com.kptl.constant.ApiConstant.PROJECT;
 import static com.kptl.constant.ApiConstant.ADD;
+import static com.kptl.constant.ApiConstant.HEALTH;
+import static com.kptl.constant.ApiConstant.OVERVIEW;
+import static com.kptl.constant.ApiConstant.DROPDOWN;
 
 @RestController
 @RequestMapping(PROJECT)
@@ -50,13 +52,13 @@ public class ProjectController {
 	    return projectService.getProjects(request, projectId, page, size);
 	}
 
-	@GetMapping("/health")
+	@GetMapping(HEALTH)
 	public ResponseEntity<ApiResponseDto> getProjectHealth(HttpServletRequest request){
 		log.info("ProjectController: getProjectHealth api called");
 		return projectService.getProjectHealth(request);
 	}
 
-	@GetMapping("/overview")
+	@GetMapping(OVERVIEW)
 	public ResponseEntity<ApiResponseDto> getProjectOverview(
 			HttpServletRequest request,
 			@RequestParam Long projectId,
@@ -64,6 +66,12 @@ public class ProjectController {
 			@RequestParam(defaultValue = "10") int size){
 		log.info("ProjectController: getProjectOverview api called for projectId={}, page={}, size={}", projectId, page, size);
 		return projectService.getProjectOverview(request, projectId, page, size);
+	}
+
+	@GetMapping(DROPDOWN)
+	public ResponseEntity<ApiResponseDto> getProjectDropdown(HttpServletRequest request){
+		log.info("ProjectController: getProjectDropdown api called");
+		return projectService.getProjectDropdown(request);
 	}
 	
 }

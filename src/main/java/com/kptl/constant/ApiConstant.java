@@ -22,6 +22,9 @@ public class ApiConstant {
 
 	// Tower Prediction Engine Modules
 	public static final String PROJECT = BASE + "/project";
+	public static final String DROPDOWN =   "/dropdown";
+	public static final String HEALTH =   "/health";
+	public static final String OVERVIEW =   "/overview";
 	
 	
 	

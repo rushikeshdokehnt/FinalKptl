@@ -36,6 +36,7 @@ import com.kptl.request.dto.CreateProjectRequestDto;
 import com.kptl.response.dto.ApiResponseDto;
 import com.kptl.response.dto.OverviewCardsDto;
 import com.kptl.response.dto.PagedResponseDto;
+import com.kptl.response.dto.ProjectDropdownDto;
 import com.kptl.response.dto.ProjectHealthResponseDto;
 import com.kptl.response.dto.ProjectOverviewResponseDto;
 import com.kptl.response.dto.ProjectSummaryResponseDto;
@@ -380,6 +381,23 @@ public class ProjectServiceImpl implements ProjectService {
 				.success(true)
 				.message("Project overview fetched successfully")
 				.data(PagedResponseDto.of(response, sectionPage))
+				.build());
+	}
+
+	@Override
+	public ResponseEntity<ApiResponseDto> getProjectDropdown(HttpServletRequest request) {
+		List<ProjectDropdownDto> dropdown = projectMasterRepository.findAll().stream()
+				.filter(p -> p.getDeletedDate() == null)
+				.map(p -> ProjectDropdownDto.builder()
+						.projectId(p.getProjectId())
+						.projectName(p.getProjectName())
+						.build())
+				.toList();
+
+		return ResponseEntity.ok(ApiResponseDto.builder()
+				.success(true)
+				.message("Project dropdown fetched successfully")
+				.data(dropdown)
 				.build());
 	}
 }
