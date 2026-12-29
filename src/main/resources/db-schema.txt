@@ -1,0 +1,152 @@
+-- KPIL Transmission Line PostgreSQL Schema (FinalKptl)
+-- Always filter soft-deleted rows with: deleted_date IS NULL
+
+TABLE project_master (
+  project_id BIGINT PRIMARY KEY,
+  sap_project_id VARCHAR(255),
+  project_name VARCHAR(255) NOT NULL,
+  project_code VARCHAR(255) NOT NULL UNIQUE,
+  client_name VARCHAR(255),
+  voltage_level INTEGER,
+  length_in_km NUMERIC(10,3),
+  planned_start_date TIMESTAMP,
+  planned_end_date TIMESTAMP,
+  actual_start_date TIMESTAMP,
+  actual_end_date TIMESTAMP,
+  project_status VARCHAR(255),
+  deleted_date TIMESTAMP
+);
+
+TABLE state_master (
+  state_id BIGINT PRIMARY KEY,
+  state_name VARCHAR(255) NOT NULL,
+  deleted_date TIMESTAMP
+);
+
+TABLE project_state (
+  project_state_id BIGINT PRIMARY KEY,
+  project_id BIGINT REFERENCES project_master(project_id),
+  state_id BIGINT REFERENCES state_master(state_id),
+  deleted_date TIMESTAMP
+);
+
+TABLE section_master (
+  section_id BIGINT PRIMARY KEY,
+  project_id BIGINT NOT NULL REFERENCES project_master(project_id),
+  state_id BIGINT NOT NULL REFERENCES state_master(state_id),
+  from_ap VARCHAR(50) NOT NULL,
+  to_ap VARCHAR(50) NOT NULL,
+  span INTEGER NOT NULL,
+  stringing_method VARCHAR(20), -- MANUAL, TSE
+  work_status VARCHAR(30) NOT NULL, -- PENDING, IN_PROGRESS, COMPLETED
+  stringing_status VARCHAR(30) NOT NULL, -- PENDING, IN_PROGRESS, COMPLETED
+  start_date TIMESTAMP,
+  end_date TIMESTAMP,
+  deleted_date TIMESTAMP
+);
+
+TABLE tower_master (
+  tower_id BIGINT PRIMARY KEY,
+  section_id BIGINT NOT NULL REFERENCES section_master(section_id),
+  tower_name VARCHAR(100) NOT NULL,
+  tower_sequence INTEGER NOT NULL,
+  tower_type VARCHAR(50),
+  tower_category VARCHAR(50),
+  tower_extension NUMERIC(8,3),
+  longitude NUMERIC(10,7),
+  latitude NUMERIC(10,7),
+  is_start_ap BOOLEAN NOT NULL,
+  is_end_ap BOOLEAN NOT NULL,
+  work_status VARCHAR(30) NOT NULL, -- PENDING, IN_PROGRESS, COMPLETED
+  deleted_date TIMESTAMP
+);
+
+TABLE soil_master (
+  soil_id BIGINT PRIMARY KEY,
+  soil_type VARCHAR(100) NOT NULL,
+  deleted_date TIMESTAMP
+);
+
+TABLE terrain_master (
+  terrain_id BIGINT PRIMARY KEY,
+  terrain_type VARCHAR(100) NOT NULL,
+  deleted_date TIMESTAMP
+);
+
+TABLE tower_details (
+  tower_details_id BIGINT PRIMARY KEY,
+  tower_id BIGINT NOT NULL UNIQUE REFERENCES tower_master(tower_id),
+  soil_id BIGINT REFERENCES soil_master(soil_id),
+  terrain_id BIGINT REFERENCES terrain_master(terrain_id),
+  coastal_type VARCHAR(50),
+  required_skill JSONB,
+  is_critical BOOLEAN NOT NULL,
+  critical_reason TEXT,
+  deleted_date TIMESTAMP
+);
+
+TABLE activity_master (
+  activity_id BIGINT PRIMARY KEY,
+  activity_type VARCHAR(255) NOT NULL, -- 1: Survey, 2: Foundation, 3: PCC & Stub Setting, 4: Concreting & Backfilling, 5: Tower Erection, 6: Earthing & Testing, 7: Stringing, 8: Final Inspection & Commissioning
+  deleted_date TIMESTAMP
+);
+
+TABLE tower_activity (
+  tower_activity_id BIGINT PRIMARY KEY,
+  tower_id BIGINT NOT NULL REFERENCES tower_master(tower_id),
+  activity_id BIGINT NOT NULL REFERENCES activity_master(activity_id),
+  status VARCHAR(30) NOT NULL, -- PENDING, READY, IN_PROGRESS, COMPLETED, BLOCKED
+  planned_start_date TIMESTAMP,
+  planned_end_date TIMESTAMP,
+  actual_start_date TIMESTAMP,
+  actual_end_date TIMESTAMP,
+  updated_date TIMESTAMP,
+  deleted_date TIMESTAMP
+);
+
+TABLE tower_blockage (
+  tower_blockage_id BIGINT PRIMARY KEY,
+  tower_activity_id BIGINT NOT NULL REFERENCES tower_activity(tower_activity_id),
+  blockage_type VARCHAR(50) NOT NULL,
+  blockage_reason TEXT NOT NULL,
+  blockage_start_date TIMESTAMP NOT NULL,
+  expected_resolution_date TIMESTAMP,
+  blockage_end_date TIMESTAMP,
+  blockage_status VARCHAR(30) NOT NULL, -- OPEN, IN_PROGRESS, RESOLVED
+  resolution_remark TEXT,
+  deleted_date TIMESTAMP
+);
+
+TABLE project_rules (
+  rule_id UUID PRIMARY KEY,
+  project_id BIGINT NOT NULL UNIQUE REFERENCES project_master(project_id),
+  require_survey_done BOOLEAN,
+  require_row_clearance BOOLEAN,
+  require_access_clear BOOLEAN,
+  require_material_available BOOLEAN,
+  require_foundation_before_erection BOOLEAN,
+  require_section_erection_for_stringing BOOLEAN,
+  critical_path_weight DOUBLE PRECISION,
+  section_readiness_weight DOUBLE PRECISION,
+  gang_skill_weight DOUBLE PRECISION,
+  distance_travel_weight DOUBLE PRECISION,
+  weather_opportunity_weight DOUBLE PRECISION,
+  historical_productivity_weight DOUBLE PRECISION,
+  mobilization_cost_weight DOUBLE PRECISION,
+  schedule_stability_weight DOUBLE PRECISION,
+  deleted_date TIMESTAMP
+);
+
+TABLE gang_master (
+  gang_id BIGINT PRIMARY KEY,
+  gang_name VARCHAR(255),
+  gang_status VARCHAR(50),
+  deleted_date TIMESTAMP
+);
+
+TABLE gang_allocation (
+  allocation_id BIGINT PRIMARY KEY,
+  gang_id BIGINT REFERENCES gang_master(gang_id),
+  tower_id BIGINT REFERENCES tower_master(tower_id),
+  deleted_date TIMESTAMP
+);

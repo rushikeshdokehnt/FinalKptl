@@ -18,8 +18,8 @@ import lombok.Setter;
 public class VendorMaster extends Auditable {
 
 	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID vendorId;
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long vendorId;
 
 	@Column(nullable = false)
 	private String vendorName;

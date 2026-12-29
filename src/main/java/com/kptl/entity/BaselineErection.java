@@ -24,9 +24,9 @@ import lombok.Setter;
 public class BaselineErection extends Auditable {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "baseline_erection_id")
-    private UUID baselineErectionId;
+    private Long baselineErectionId;
 
     @Column(name = "activity_id", nullable = false)
     private Long activityId;

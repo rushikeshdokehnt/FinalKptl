@@ -18,9 +18,9 @@ import lombok.Setter;
 public class ChatSession extends Auditable {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "session_id")
-    private UUID sessionId;
+    private Long sessionId;
 
     @Column(name = "title", nullable = false, length = 150)
     private String title;

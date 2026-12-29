@@ -8,12 +8,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.kptl.entity.ChatMessage;
 
-public interface ChatMessageRepository extends JpaRepository<ChatMessage, UUID> {
+public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
 
-    List<ChatMessage> findByChatSessionSessionIdAndDeletedDateIsNullOrderBySequenceNoAsc(UUID sessionId);
+    List<ChatMessage> findByChatSessionSessionIdAndDeletedDateIsNullOrderBySequenceNoAsc(Long sessionId);
 
     Optional<ChatMessage> findFirstByChatSessionSessionIdAndSequenceNoGreaterThanAndDeletedDateIsNullOrderBySequenceNoAsc(
-            UUID sessionId, Integer sequenceNo);
+            Long sessionId, Integer sequenceNo);
 
-    long countByChatSessionSessionId(UUID sessionId);
+    long countByChatSessionSessionId(Long sessionId);
 }
