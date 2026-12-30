@@ -13,7 +13,9 @@ public interface RbacService {
 	ResponseEntity<ApiResponseDto> addRoleUsecase(HttpServletRequest request,
 			RoleUsecasesRequestDto roleUsecasesRequestDto);
 
-	ResponseEntity<ApiResponseDto> getRoleUsecase(Long roleId);
+	ResponseEntity<ApiResponseDto> getRoleUsecase(HttpServletRequest request);
+
+	ResponseEntity<ApiResponseDto> getRolewisePermissions(Long roleId);
 
 	ResponseEntity<ApiResponseDto> updateRoleUsecase(HttpServletRequest request,
 			UpdateRoleUsecasesRequestDto updateRoleUsecasesRequestDto);

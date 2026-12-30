@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 import com.kptl.entity.TowerStock;
 
 @Repository
-public interface TowerStockRepository extends JpaRepository<TowerStock, UUID> {
+public interface TowerStockRepository extends JpaRepository<TowerStock, Long> {
 
     @Query("""
             SELECT ts FROM TowerStock ts
@@ -28,7 +28,7 @@ public interface TowerStockRepository extends JpaRepository<TowerStock, UUID> {
             ORDER BY ts.createdDate DESC
             """)
     Page<TowerStock> searchTowerStock(
-            @Param("projectId") UUID projectId,
+            @Param("projectId") Long projectId,
             @Param("towerType") String towerType,
             @Param("plant") String plant,
             @Param("search") String search,

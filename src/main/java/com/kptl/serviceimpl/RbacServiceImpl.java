@@ -16,6 +16,7 @@ import com.kptl.entity.RoleMaster;
 import com.kptl.entity.UseCases;
 import com.kptl.exception.BadRequestException;
 import com.kptl.exception.ResourceNotFoundException;
+import com.kptl.jwt.security.JwtService;
 import com.kptl.mapper.RoleMasterMapper;
 import com.kptl.repository.RbacRepository;
 import com.kptl.repository.RoleMasterRepository;
@@ -44,6 +45,8 @@ public class RbacServiceImpl implements RbacService{
 	private final RbacRepository rbacRepository;
 	
 	private final RoleMasterMapper roleMasterMapper;
+
+	private final JwtService jwtService;
 
 	@Override
 	@Transactional
@@ -104,8 +107,57 @@ public class RbacServiceImpl implements RbacService{
 
 	@Override
 	@Transactional()
-	public ResponseEntity<ApiResponseDto> getRoleUsecase(Long roleId) {
+	public ResponseEntity<ApiResponseDto> getRoleUsecase(HttpServletRequest request) {
+	    Object attr = request.getAttribute("roleId");
+	    Long roleId = attr != null ? ((Number) attr).longValue() : null;
+	    if (roleId == null) {
+	        String authHeader = request.getHeader("Authorization");
+	        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+	            throw new BadRequestException("Missing or invalid Authorization header");
+	        }
+	        Object claim = jwtService.extractClaims(authHeader.substring(7)).get("roleId");
+	        if (claim == null) {
+	            throw new BadRequestException("roleId claim not found in token");
+	        }
+	        roleId = ((Number) claim).longValue();
+	    }
 
+	    Long targetRoleId = roleId;
+	    RoleMaster role = roleMasterRepository.findById(targetRoleId)
+	            .orElseThrow(() -> new ResourceNotFoundException("Role not found with id: " + targetRoleId));
+
+	    List<RoleUsecasesResponseDto.UsecaseAccessDto> useCases = rbacRepository
+	            .findByRoleMasterRoleId(targetRoleId)
+	            .stream()
+	            .filter(r -> r.getUsecases() != null)
+	            .map(assigned -> {
+	                RoleUsecasesResponseDto.UsecaseAccessDto dto = new RoleUsecasesResponseDto.UsecaseAccessDto();
+	                dto.setRbacId(assigned.getRbacId());
+	                dto.setUseCaseId(assigned.getUsecases().getUseCaseId());
+	                dto.setUseCases(assigned.getUsecases().getUseCases());
+	                dto.setReadAccess(assigned.getReadAccess());
+	                dto.setWriteAccess(assigned.getWriteAccess());
+	                dto.setEditAccess(assigned.getEditAccess());
+	                dto.setDeleteAccess(assigned.getDeleteAccess());
+	                return dto;
+	            })
+	            .toList();
+
+	    RoleUsecasesResponseDto response = new RoleUsecasesResponseDto();
+	    response.setRoleId(role.getRoleId());
+	    response.setRole(role.getRoleName());
+	    response.setUseCases(useCases);
+
+	    return ResponseEntity.ok(ApiResponseDto.builder()
+	            .success(true)
+	            .message("Role usecases fetched successfully.")
+	            .data(response)
+	            .build());
+	}
+
+	@Override
+	@Transactional()
+	public ResponseEntity<ApiResponseDto> getRolewisePermissions(Long roleId) {
 	    List<UseCases> allUsecases = usecaseRepository.findAll().stream()
 	            .sorted(Comparator.comparing(
 	                    uc -> uc.getUseCases() != null ? uc.getUseCases().toLowerCase() : ""))
@@ -163,13 +215,11 @@ public class RbacServiceImpl implements RbacService{
 	            })
 	            .toList();
 
-	    ApiResponseDto apiResponse = ApiResponseDto.builder()
+	    return ResponseEntity.ok(ApiResponseDto.builder()
 	            .success(true)
-	            .message("Role usecases fetched successfully.")
+	            .message("Rolewise permissions fetched successfully.")
 	            .data(responseList)
-	            .build();
-
-	    return ResponseEntity.ok(apiResponse);
+	            .build());
 	}
 
 	@Override

@@ -26,13 +26,16 @@ public class ReadinessController {
     @GetMapping
     public ResponseEntity<ApiResponseDto> getReadiness(
             HttpServletRequest request,
-            @RequestParam(required = false) Long projectId,
+            @RequestParam Long projectId,
             @RequestParam(required = false) Long sectionId,
-            @RequestParam(required = false) String stage,
+            @RequestParam(required = false) String towerRedinessFilters,
+            @RequestParam(required = false) Long activityId,
+            @RequestParam(required = false) String searchTowerName,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        log.info("ReadinessController: getReadiness api called for projectId={}, sectionId={}, stage={}, page={}, size={}",
-                projectId, sectionId, stage, page, size);
-        return readinessService.getReadiness(request, projectId, sectionId, stage, page, size);
+        log.info("ReadinessController: getReadiness api called for projectId={}, sectionId={}, filter={}, activityId={}, search={}, page={}, size={}",
+                projectId, sectionId, towerRedinessFilters, activityId, searchTowerName, page, size);
+        return readinessService.getReadiness(
+                request, projectId, sectionId, towerRedinessFilters, activityId, searchTowerName, page, size);
     }
 }

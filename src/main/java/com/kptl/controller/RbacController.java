@@ -2,11 +2,11 @@ package com.kptl.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.kptl.request.dto.RoleUsecasesRequestDto;
 import com.kptl.request.dto.UpdateRoleUsecasesRequestDto;
@@ -35,10 +35,16 @@ public class RbacController {
 		return rbacService.addRoleUsecase(request,roleUsecasesRequestDto);
 	}
 	
-	@GetMapping({ROLE_USECASES, ROLE_USECASES+"/{roleId}"})
-	public ResponseEntity<ApiResponseDto> getRoleUsecase(@PathVariable(required = false) Long roleId){
-		log.info("RbacController: getRoleUsecase api called for roleId "+roleId);
-		return rbacService.getRoleUsecase(roleId);
+	@GetMapping(ROLE_USECASES)
+	public ResponseEntity<ApiResponseDto> getRoleUsecase(HttpServletRequest request){
+		log.info("RbacController: getRoleUsecase api called");
+		return rbacService.getRoleUsecase(request);
+	}
+
+	@GetMapping("/rolewise-permissions")
+	public ResponseEntity<ApiResponseDto> getRolewisePermissions(@RequestParam(required = false) Long roleId){
+		log.info("RbacController: getRolewisePermissions api called for roleId={}", roleId);
+		return rbacService.getRolewisePermissions(roleId);
 	}
 	
 	@GetMapping(ROLE_LIST)

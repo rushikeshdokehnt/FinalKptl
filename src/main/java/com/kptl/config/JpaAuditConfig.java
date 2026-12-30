@@ -15,7 +15,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 public class JpaAuditConfig {
 
     @Bean
-    public AuditorAware<Long> auditorAware(JdbcTemplate jdbcTemplate) {
+    public AuditorAware<Long> auditorAware	(JdbcTemplate jdbcTemplate) {
         return () -> {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth == null || !auth.isAuthenticated() || auth.getPrincipal() == null) {

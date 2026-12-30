@@ -28,9 +28,9 @@ import lombok.Setter;
 public class TowerStock extends Auditable {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "tower_stock_id")
-    private UUID towerStockId;
+    private Long towerStockId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "project_id", nullable = false)

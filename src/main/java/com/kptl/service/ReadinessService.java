@@ -12,7 +12,9 @@ public interface ReadinessService {
             HttpServletRequest request,
             Long projectId,
             Long sectionId,
-            String stage,
+            String towerRedinessFilters,
+            Long activityId,
+            String searchTowerName,
             int page,
             int size);
 }

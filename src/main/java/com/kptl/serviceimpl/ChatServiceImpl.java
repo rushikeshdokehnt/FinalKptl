@@ -23,6 +23,8 @@ import org.springframework.data.domain.AuditorAware;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -104,7 +106,6 @@ public class ChatServiceImpl implements ChatService {
                 String autoTitle = message.length() > 60 ? message.substring(0, 60) + "..." : message;
                 session.setTitle(autoTitle);
                 session.setIsPinned(false);
-                session.setCreatedBy(currentUserId);
                 session = chatSessionRepository.save(session);
             }
             if (!editMessageIdStr.isEmpty()) {
@@ -389,16 +390,28 @@ public class ChatServiceImpl implements ChatService {
     }
 
     private Long getCurrentUserId() {
-        return auditorAware.getCurrentAuditor().orElse(null);
+        Long id = auditorAware.getCurrentAuditor().orElse(null);
+        if (id != null) {
+            return id;
+        }
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+            Object attr = attrs.getRequest().getAttribute("userId");
+            if (attr instanceof Number num) {
+                return num.longValue();
+            }
+        }
+        return null;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getSessions() {
         Long currentUserId = getCurrentUserId();
-        List<ChatSession> list = currentUserId != null
-                ? chatSessionRepository.findByCreatedByAndDeletedDateIsNullOrderByIsPinnedDescUpdatedDateDesc(currentUserId)
-                : chatSessionRepository.findByDeletedDateIsNullOrderByIsPinnedDescUpdatedDateDesc();
+        if (currentUserId == null) {
+            return List.of();
+        }
+        List<ChatSession> list = chatSessionRepository
+                .findByCreatedByAndDeletedDateIsNullOrderByIsPinnedDescUpdatedDateDesc(currentUserId);
         return list.stream()
                 .map(s -> {
                     Map<String, Object> m = new HashMap<>();
